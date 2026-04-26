@@ -1,0 +1,2 @@
+# Python face recognition attendance system using OpenCV & Flask
+A web-based face recognition attendance application built using Python, Flask, and OpenCV. The system captures faces through a browser webcam, recognizes registered users in real time, and automatically marks attendance in a local database—no external services or GPU required.  This project is designed to be lightweight, offline-friendly, and easy to deploy, making it ideal for classrooms, labs, and small organizations.
