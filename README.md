@@ -1,6 +1,6 @@
-# 👁 FaceAttend — Face Recognition Attendance System
+# 👁Python Face Recognition Attendance System
 
-A Python web-based attendance system using **OpenCV LBPH Face Recognizer** with a modern dark UI.
+A Python web-based attendance system using **OpenCV LBPH Face Recognizer** Design And Developed By Aman Khan
 
 ---
 
