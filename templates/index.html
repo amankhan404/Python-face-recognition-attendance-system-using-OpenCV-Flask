@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FaceAttend — Smart Attendance System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #13131a;
+  --surface2: #1c1c28;
+  --border: #2a2a3d;
+  --accent: #6c63ff;
+  --accent2: #00d4aa;
+  --accent3: #ff6584;
+  --text: #e8e8f0;
+  --muted: #6b6b85;
+  --success: #00d4aa;
+  --error: #ff6584;
+  --warn: #ffbb33;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Syne', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Animated background grid */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(108,99,255,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(108,99,255,0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Glow orbs */
+body::after {
+  content: '';
+  position: fixed;
+  top: -200px; left: -200px;
+  width: 500px; height: 500px;
+  background: radial-gradient(circle, rgba(108,99,255,0.12) 0%, transparent 70%);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.orb2 {
+  position: fixed;
+  bottom: -150px; right: -150px;
+  width: 400px; height: 400px;
+  background: radial-gradient(circle, rgba(0,212,170,0.08) 0%, transparent 70%);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── Header ── */
+header {
+  position: relative; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 24px 48px;
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(10px);
+}
+
+.logo {
+  display: flex; align-items: center; gap: 12px;
+  font-size: 22px; font-weight: 800; letter-spacing: -0.5px;
+}
+
+.logo-icon {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+}
+
+.logo span { color: var(--accent2); }
+
+.status-bar {
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  color: var(--muted);
+  display: flex; align-items: center; gap: 8px;
+}
+
+.status-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 8px var(--success);
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+/* ── Main layout ── */
+main {
+  position: relative; z-index: 5;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 40px 32px;
+}
+
+h1.hero {
+  font-size: clamp(28px, 4vw, 42px);
+  font-weight: 800;
+  letter-spacing: -1px;
+  line-height: 1.1;
+  margin-bottom: 8px;
+}
+
+h1.hero span {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+
+.hero-sub {
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 40px;
+  letter-spacing: 0.5px;
+}
+
+/* ── Tabs ── */
+.tabs {
+  display: flex; gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 6px;
+  width: fit-content;
+  margin-bottom: 32px;
+}
+
+.tab-btn {
+  padding: 10px 24px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font-family: 'Syne', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex; align-items: center; gap: 8px;
+}
+
+.tab-btn:hover { color: var(--text); }
+
+.tab-btn.active {
+  background: linear-gradient(135deg, var(--accent), #8b5cf6);
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(108,99,255,0.4);
+}
+
+/* ── Panel ── */
+.panel {
+  display: none;
+  animation: fadeUp 0.3s ease;
+}
+
+.panel.active { display: block; }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.panel-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 768px) {
+  .panel-grid { grid-template-columns: 1fr; }
+  header { padding: 20px; }
+  main { padding: 24px 20px; }
+}
+
+/* ── Card ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 28px;
+  position: relative;
+  overflow: hidden;
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(108,99,255,0.4), transparent);
+}
+
+.card-title {
+  font-size: 16px; font-weight: 700;
+  margin-bottom: 20px;
+  display: flex; align-items: center; gap: 8px;
+  letter-spacing: -0.3px;
+}
+
+.card-title .icon {
+  width: 28px; height: 28px;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+}
+
+.icon-purple { background: rgba(108,99,255,0.2); }
+.icon-teal   { background: rgba(0,212,170,0.15); }
+.icon-pink   { background: rgba(255,101,132,0.15); }
+
+/* ── Camera ── */
+.camera-wrap {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #000;
+  aspect-ratio: 4/3;
+  border: 2px solid var(--border);
+  transition: border-color 0.3s;
+}
+
+.camera-wrap.scanning { border-color: var(--accent2); }
+.camera-wrap.success  { border-color: var(--success); }
+.camera-wrap.error    { border-color: var(--error); }
+
+video, canvas.preview {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.camera-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.face-box {
+  width: 160px; height: 160px;
+  border: 2px solid var(--accent2);
+  border-radius: 50%;
+  position: relative;
+  animation: boxPulse 2s infinite;
+}
+
+@keyframes boxPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(0,212,170,0.4); }
+  50% { box-shadow: 0 0 0 12px rgba(0,212,170,0); }
+}
+
+.face-box::before, .face-box::after {
+  content: '';
+  position: absolute;
+  width: 20px; height: 20px;
+  border-color: var(--accent);
+  border-style: solid;
+}
+.face-box::before { top: -2px; left: -2px; border-width: 3px 0 0 3px; border-radius: 4px 0 0 0; }
+.face-box::after  { bottom: -2px; right: -2px; border-width: 0 3px 3px 0; border-radius: 0 0 4px 0; }
+
+.cam-hint {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--accent2);
+  margin-top: 12px;
+  background: rgba(0,0,0,0.6);
+  padding: 4px 10px;
+  border-radius: 20px;
+  letter-spacing: 0.5px;
+}
+
+/* Sample counter */
+.sample-counter {
+  display: flex; gap: 6px; justify-content: center; margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+.sample-dot {
+  width: 24px; height: 6px;
+  border-radius: 3px;
+  background: var(--border);
+  transition: background 0.3s, box-shadow 0.3s;
+}
+
+.sample-dot.filled {
+  background: var(--accent2);
+  box-shadow: 0 0 8px rgba(0,212,170,0.5);
+}
+
+/* ── Forms ── */
+.form-group { margin-bottom: 18px; }
+
+label {
+  display: block;
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 8px;
+}
+
+input[type="text"] {
+  width: 100%;
+  padding: 12px 16px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  font-family: 'Syne', sans-serif;
+  font-size: 15px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  outline: none;
+}
+
+input[type="text"]:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(108,99,255,0.15);
+}
+
+/* ── Buttons ── */
+.btn {
+  width: 100%;
+  padding: 13px 24px;
+  border: none;
+  border-radius: 10px;
+  font-family: 'Syne', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  letter-spacing: -0.3px;
+}
+
+.btn:active { transform: scale(0.98); }
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), #8b5cf6);
+  color: #fff;
+  box-shadow: 0 4px 20px rgba(108,99,255,0.35);
+}
+
+.btn-primary:hover { box-shadow: 0 6px 28px rgba(108,99,255,0.5); transform: translateY(-1px); }
+
+.btn-teal {
+  background: linear-gradient(135deg, var(--accent2), #00b4d8);
+  color: #000;
+  box-shadow: 0 4px 20px rgba(0,212,170,0.3);
+}
+
+.btn-teal:hover { box-shadow: 0 6px 28px rgba(0,212,170,0.5); transform: translateY(-1px); }
+
+.btn-outline {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+.btn-sm {
+  width: auto; padding: 8px 16px;
+  font-size: 13px; border-radius: 8px;
+  margin-bottom: 12px;
+}
+
+.btn:disabled {
+  opacity: 0.5; cursor: not-allowed;
+  transform: none !important;
+}
+
+/* ── Toast / Alert ── */
+.alert {
+  padding: 14px 18px;
+  border-radius: 10px;
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+  margin-top: 16px;
+  display: none;
+  align-items: center; gap: 10px;
+  animation: fadeUp 0.3s ease;
+  border: 1px solid;
+  line-height: 1.5;
+}
+
+.alert.show { display: flex; }
+
+.alert-success { background: rgba(0,212,170,0.1); border-color: rgba(0,212,170,0.3); color: var(--success); }
+.alert-error   { background: rgba(255,101,132,0.1); border-color: rgba(255,101,132,0.3); color: var(--error); }
+.alert-info    { background: rgba(108,99,255,0.1); border-color: rgba(108,99,255,0.3); color: var(--accent); }
+.alert-warn    { background: rgba(255,187,51,0.1); border-color: rgba(255,187,51,0.3); color: var(--warn); }
+
+/* ── Result Card ── */
+.result-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  margin-top: 16px;
+  display: none;
+}
+
+.result-card.show { display: block; }
+
+.result-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+
+.result-row:last-child { border-bottom: none; }
+
+.result-key {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+.result-val {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.badge {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.badge-success { background: rgba(0,212,170,0.15); color: var(--success); }
+.badge-purple  { background: rgba(108,99,255,0.15); color: var(--accent); }
+
+/* ── Attendance Log ── */
+.log-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px; flex-wrap: gap;
+}
+
+.log-table-wrap {
+  overflow-x: auto;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: 'DM Mono', monospace; font-size: 12px;
+}
+
+th {
+  background: var(--surface2);
+  padding: 12px 16px;
+  text-align: left;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  font-size: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+td {
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(42,42,61,0.5);
+  color: var(--text);
+}
+
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(108,99,255,0.04); }
+
+.empty-state {
+  text-align: center;
+  padding: 48px;
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+}
+
+.empty-icon { font-size: 36px; margin-bottom: 12px; }
+
+/* ── Scan animation ── */
+.scan-line {
+  position: absolute;
+  left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent2), transparent);
+  top: 0;
+  animation: scanMove 2s linear infinite;
+  opacity: 0;
+}
+
+.scanning .scan-line { opacity: 1; }
+
+@keyframes scanMove {
+  0% { top: 0%; }
+  100% { top: 100%; }
+}
+
+/* Loading spinner */
+.spinner {
+  width: 16px; height: 16px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ID display box */
+.id-box {
+  font-family: 'DM Mono', monospace;
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: 3px;
+  text-align: center;
+  padding: 16px;
+  background: var(--surface2);
+  border: 1px dashed var(--accent2);
+  border-radius: 10px;
+  color: var(--accent2);
+  margin-top: 12px;
+}
+
+.date-input {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+  padding: 8px 12px;
+  outline: none;
+}
+</style>
+</head>
+<body>
+<div class="orb2"></div>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">👁</div>
+    FACE<span>ATTENDANCE BY AK</span>
+  </div>
+  <div class="status-bar">
+    <div class="status-dot"></div>
+    AMAN KHAN | ICSVVU \ MCA 2026
+  </div>
+</header>
+
+<main>
+  <h1 class="hero">Smart <span>Face Recognition</span><br>Attendance System Using Python</h1>
+  <p class="hero-sub">// Register → Recognize → Record — powered by OpenCV LBPH & Developed By Aman Khan MCA 4TH SEM</p>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('register')">
+      <span>➕</span> Register Student
+    </button>
+    <button class="tab-btn" onclick="switchTab('attendance')">
+      <span>📸</span> Mark Attendance
+    </button>
+    <button class="tab-btn" onclick="switchTab('check')">
+      <span>🔍</span> Check Attendance
+    </button>
+    <button class="tab-btn" onclick="switchTab('log')">
+      <span>📋</span> View Log
+    </button>
+  </div>
+
+  <!-- ────────────── TAB 1: REGISTER ────────────── -->
+  <div id="tab-register" class="panel active">
+    <div class="panel-grid">
+      <!-- Camera -->
+      <div class="card">
+        <div class="card-title"><span class="icon icon-purple">📷</span> Face Capture</div>
+        <div class="camera-wrap" id="reg-cam-wrap">
+          <video id="reg-video" autoplay playsinline></video>
+          <div class="scan-line" id="reg-scan-line"></div>
+          <div class="camera-overlay">
+            <div class="face-box"></div>
+            <div class="cam-hint">ALIGN FACE WITHIN CIRCLE</div>
+          </div>
+        </div>
+        <div class="sample-counter" id="sample-dots">
+          <!-- dots generated by JS -->
+        </div>
+        <div style="margin-top:16px; display:flex; gap:8px;">
+          <button class="btn btn-outline btn-sm" id="reg-cam-btn" onclick="startRegCamera()">📷 Start Camera</button>
+          <button class="btn btn-teal btn-sm" id="capture-btn" onclick="captureFrame()" disabled>📸 Capture Sample</button>
+        </div>
+        <div id="reg-cam-alert" class="alert"></div>
+      </div>
+
+      <!-- Form -->
+      <div class="card">
+        <div class="card-title"><span class="icon icon-purple">📝</span> Student Details</div>
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="reg-name" placeholder="e.g. Rahul Sharma">
+        </div>
+        <div class="form-group">
+          <label>Roll Number</label>
+          <input type="text" id="reg-roll" placeholder="e.g. CS2024001">
+        </div>
+        <div style="margin-top: 8px; margin-bottom: 16px; font-family: 'DM Mono', monospace; font-size: 12px; color: var(--muted);">
+          Samples captured: <span id="sample-count" style="color: var(--accent2);">0 / 10</span>
+        </div>
+        <button class="btn btn-primary" id="reg-submit-btn" onclick="registerStudent()">
+          ✨ Register Student
+        </button>
+        <div id="reg-alert" class="alert"></div>
+        <div id="reg-result" class="result-card">
+          <div class="result-row"><span class="result-key">Student ID</span><span class="result-val" id="res-sid"></span></div>
+          <div class="result-row"><span class="result-key">Name</span><span class="result-val" id="res-name"></span></div>
+          <div class="result-row"><span class="result-key">Status</span><span class="result-val"><span class="badge badge-success">✓ Registered</span></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ────────────── TAB 2: MARK ATTENDANCE ────────────── -->
+  <div id="tab-attendance" class="panel">
+    <div class="panel-grid">
+      <!-- Camera -->
+      <div class="card">
+        <div class="card-title"><span class="icon icon-teal">🎯</span> Live Recognition</div>
+        <div class="camera-wrap" id="att-cam-wrap">
+          <video id="att-video" autoplay playsinline></video>
+          <div class="scan-line" id="att-scan-line"></div>
+          <div class="camera-overlay">
+            <div class="face-box"></div>
+            <div class="cam-hint" id="att-cam-hint">FACE DETECTION ACTIVE</div>
+          </div>
+        </div>
+        <div style="margin-top:16px; display:flex; gap:8px;">
+          <button class="btn btn-outline btn-sm" id="att-cam-btn" onclick="startAttCamera()">📷 Start Camera</button>
+          <button class="btn btn-teal btn-sm" id="att-mark-btn" onclick="markAttendance()" disabled>✅ Mark Attendance</button>
+        </div>
+        <div id="att-cam-alert" class="alert"></div>
+      </div>
+
+      <!-- Result -->
+      <div class="card">
+        <div class="card-title"><span class="icon icon-teal">🎫</span> Attendance Ticket</div>
+        <div id="att-waiting" style="text-align:center; padding: 48px 20px; color: var(--muted); font-family: 'DM Mono', monospace; font-size: 13px;">
+          <div style="font-size:40px; margin-bottom:12px;">📸</div>
+          Start camera and click<br>"Mark Attendance" to verify face
+        </div>
+        <div id="att-result" class="result-card">
+          <div class="result-row"><span class="result-key">Attendance ID</span></div>
+          <div id="att-id-box" class="id-box"></div>
+          <div class="result-row" style="margin-top:12px;"><span class="result-key">Student</span><span class="result-val" id="att-res-name"></span></div>
+          <div class="result-row"><span class="result-key">Roll No.</span><span class="result-val" id="att-res-roll"></span></div>
+          <div class="result-row"><span class="result-key">Timestamp</span><span class="result-val" id="att-res-time" style="font-family:'DM Mono',monospace; font-size:12px;"></span></div>
+          <div class="result-row"><span class="result-key">Confidence</span><span class="result-val" id="att-res-conf"></span></div>
+          <div class="result-row"><span class="result-key">Status</span><span class="badge badge-success">✓ Marked</span></div>
+        </div>
+        <div id="att-alert" class="alert"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ────────────── TAB 3: CHECK ATTENDANCE ────────────── -->
+  <div id="tab-check" class="panel">
+    <div class="panel-grid">
+      <div class="card">
+        <div class="card-title"><span class="icon icon-pink">🔍</span> Lookup by Attendance ID</div>
+        <div class="form-group">
+          <label>Attendance ID</label>
+          <input type="text" id="check-id" placeholder="e.g. ATT-A1B2C3" style="text-transform: uppercase; letter-spacing: 2px; font-family: 'DM Mono', monospace;">
+        </div>
+        <button class="btn btn-primary" onclick="checkAttendance()">🔍 Verify Attendance</button>
+        <div id="check-alert" class="alert"></div>
+        <div id="check-result" class="result-card">
+          <div style="text-align:center; margin-bottom: 16px;">
+            <div style="font-size: 32px;">✅</div>
+            <div style="font-size: 13px; color: var(--success); font-family: 'DM Mono', monospace;">ATTENDANCE VERIFIED</div>
+          </div>
+          <div class="result-row"><span class="result-key">Attendance ID</span><span class="result-val" id="chk-id" style="font-family:'DM Mono',monospace;"></span></div>
+          <div class="result-row"><span class="result-key">Student Name</span><span class="result-val" id="chk-name"></span></div>
+          <div class="result-row"><span class="result-key">Roll Number</span><span class="result-val" id="chk-roll"></span></div>
+          <div class="result-row"><span class="result-key">Date</span><span class="result-val" id="chk-date"></span></div>
+          <div class="result-row"><span class="result-key">Timestamp</span><span class="result-val" id="chk-time" style="font-family:'DM Mono',monospace; font-size:12px;"></span></div>
+        </div>
+      </div>
+
+      <div class="card" style="display:flex; align-items:center; justify-content:center; min-height:300px; background: linear-gradient(135deg, rgba(108,99,255,0.06), rgba(0,212,170,0.04));">
+        <div style="text-align:center; padding: 32px;">
+          <div style="font-size: 64px; margin-bottom: 20px;">🔐</div>
+          <div style="font-size: 18px; font-weight: 700; margin-bottom: 8px;">Verify in Seconds</div>
+          <div style="font-family: 'DM Mono', monospace; font-size: 12px; color: var(--muted); line-height: 1.8;">
+            Enter the attendance ID<br>generated at check-in<br>to instantly verify presence
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ────────────── TAB 4: LOG ────────────── -->
+  <div id="tab-log" class="panel">
+    <div class="card">
+      <div class="log-header">
+        <div class="card-title"><span class="icon icon-purple">📋</span> Attendance Log</div>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <input type="date" id="log-date" class="date-input" onchange="loadLog()">
+          <button class="btn btn-outline btn-sm" onclick="loadLog()">🔄 Refresh</button>
+        </div>
+      </div>
+      <div class="log-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Attendance ID</th>
+              <th>Name</th>
+              <th>Roll No.</th>
+              <th>Timestamp</th>
+            </tr>
+          </thead>
+          <tbody id="log-body">
+            <tr><td colspan="5"><div class="empty-state"><div class="empty-icon">📂</div>Click Refresh to load today's log</div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+let regStream = null, attStream = null;
+let capturedFrames = [];
+const MAX_SAMPLES = 10;
+const MIN_SAMPLES = 5;
+
+// ── Tab switching ──────────────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (name === 'log') loadLog();
+}
+
+// ── Sample dots ────────────────────────────────────────────────────────────
+function renderDots() {
+  const container = document.getElementById('sample-dots');
+  container.innerHTML = '';
+  for (let i = 0; i < MAX_SAMPLES; i++) {
+    const d = document.createElement('div');
+    d.className = 'sample-dot' + (i < capturedFrames.length ? ' filled' : '');
+    container.appendChild(d);
+  }
+  document.getElementById('sample-count').textContent = `${capturedFrames.length} / ${MAX_SAMPLES}`;
+}
+
+renderDots();
+
+// ── Alert helper ──────────────────────────────────────────────────────────
+function showAlert(id, msg, type = 'info') {
+  const el = document.getElementById(id);
+  el.className = `alert alert-${type} show`;
+  el.innerHTML = `<span>${type === 'success' ? '✅' : type === 'error' ? '❌' : type === 'warn' ? '⚠️' : 'ℹ️'}</span> ${msg}`;
+}
+
+function hideAlert(id) {
+  document.getElementById(id).className = 'alert';
+}
+
+// ── Camera helpers ─────────────────────────────────────────────────────────
+async function startCamera(videoId, streamRef, onSuccess) {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: 'user' } });
+    document.getElementById(videoId).srcObject = stream;
+    return stream;
+  } catch (e) {
+    onSuccess(null, e.message);
+    return null;
+  }
+}
+
+function captureFromVideo(videoId) {
+  const video = document.getElementById(videoId);
+  const canvas = document.createElement('canvas');
+  canvas.width = video.videoWidth || 640;
+  canvas.height = video.videoHeight || 480;
+  canvas.getContext('2d').drawImage(video, 0, 0);
+  return canvas.toDataURL('image/jpeg', 0.85);
+}
+
+// ── REGISTER: Camera ────────────────────────────────────────────────────────
+async function startRegCamera() {
+  if (regStream) { regStream.getTracks().forEach(t => t.stop()); }
+  hideAlert('reg-cam-alert');
+  regStream = await startCamera('reg-video', regStream, (_, err) => {
+    showAlert('reg-cam-alert', 'Camera error: ' + err, 'error');
+  });
+  if (regStream) {
+    document.getElementById('capture-btn').disabled = false;
+    document.getElementById('reg-cam-wrap').classList.add('scanning');
+    document.getElementById('reg-cam-btn').textContent = '🔴 Camera ON';
+  }
+}
+
+function captureFrame() {
+  if (!regStream) return showAlert('reg-cam-alert', 'Start the camera first.', 'error');
+  if (capturedFrames.length >= MAX_SAMPLES) return showAlert('reg-cam-alert', 'Maximum samples reached!', 'warn');
+
+  const frame = captureFromVideo('reg-video');
+  capturedFrames.push(frame);
+  renderDots();
+
+  // Flash effect
+  const wrap = document.getElementById('reg-cam-wrap');
+  wrap.style.outline = '3px solid var(--accent2)';
+  setTimeout(() => wrap.style.outline = '', 200);
+
+  if (capturedFrames.length >= MAX_SAMPLES) {
+    showAlert('reg-cam-alert', 'All 10 samples captured! Now fill in details and register.', 'success');
+    document.getElementById('capture-btn').disabled = true;
+  } else {
+    showAlert('reg-cam-alert', `Sample ${capturedFrames.length}/${MAX_SAMPLES} captured. ${MIN_SAMPLES - capturedFrames.length > 0 ? `Need ${MIN_SAMPLES - capturedFrames.length} more minimum.` : 'Enough! Or capture more for accuracy.'}`, 'info');
+  }
+}
+
+// ── REGISTER: Submit ────────────────────────────────────────────────────────
+async function registerStudent() {
+  const name = document.getElementById('reg-name').value.trim();
+  const roll = document.getElementById('reg-roll').value.trim();
+
+  if (!name || !roll) return showAlert('reg-alert', 'Please enter name and roll number.', 'error');
+  if (capturedFrames.length < MIN_SAMPLES) return showAlert('reg-alert', `Need at least ${MIN_SAMPLES} face samples. Currently: ${capturedFrames.length}`, 'error');
+
+  const btn = document.getElementById('reg-submit-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> Registering...';
+
+  try {
+    const res = await fetch('/api/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, roll, frames: capturedFrames })
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      showAlert('reg-alert', data.message, 'success');
+      document.getElementById('res-sid').textContent = data.student_id;
+      document.getElementById('res-name').textContent = name;
+      document.getElementById('reg-result').classList.add('show');
+      capturedFrames = [];
+      renderDots();
+      document.getElementById('reg-name').value = '';
+      document.getElementById('reg-roll').value = '';
+      document.getElementById('capture-btn').disabled = false;
+    } else {
+      showAlert('reg-alert', data.message, 'error');
+    }
+  } catch (e) {
+    showAlert('reg-alert', 'Server error: ' + e.message, 'error');
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '✨ Register Student';
+}
+
+// ── ATTENDANCE: Camera ──────────────────────────────────────────────────────
+async function startAttCamera() {
+  if (attStream) { attStream.getTracks().forEach(t => t.stop()); }
+  hideAlert('att-cam-alert');
+  attStream = await startCamera('att-video', attStream, (_, err) => {
+    showAlert('att-cam-alert', 'Camera error: ' + err, 'error');
+  });
+  if (attStream) {
+    document.getElementById('att-mark-btn').disabled = false;
+    document.getElementById('att-cam-wrap').classList.add('scanning');
+    document.getElementById('att-cam-btn').textContent = '🔴 Camera ON';
+  }
+}
+
+async function markAttendance() {
+  if (!attStream) return showAlert('att-cam-alert', 'Start the camera first.', 'error');
+  const frame = captureFromVideo('att-video');
+
+  const btn = document.getElementById('att-mark-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> Recognizing...';
+
+  document.getElementById('att-cam-hint').textContent = 'PROCESSING...';
+  document.getElementById('att-cam-wrap').style.borderColor = 'var(--accent)';
+
+  try {
+    const res = await fetch('/api/mark_attendance', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ frame })
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      document.getElementById('att-cam-wrap').style.borderColor = 'var(--success)';
+      document.getElementById('att-cam-hint').textContent = '✓ RECOGNIZED';
+      document.getElementById('att-waiting').style.display = 'none';
+      document.getElementById('att-id-box').textContent = data.attendance_id;
+      document.getElementById('att-res-name').textContent = data.student_name;
+      document.getElementById('att-res-roll').textContent = data.roll;
+      document.getElementById('att-res-time').textContent = data.timestamp;
+      document.getElementById('att-res-conf').innerHTML = `<span class="badge badge-purple">${data.confidence}</span>`;
+      document.getElementById('att-result').classList.add('show');
+      hideAlert('att-alert');
+    } else {
+      document.getElementById('att-cam-wrap').style.borderColor = 'var(--error)';
+      document.getElementById('att-cam-hint').textContent = 'FACE NOT RECOGNIZED';
+      showAlert('att-alert', data.message, data.already_marked ? 'warn' : 'error');
+    }
+  } catch (e) {
+    showAlert('att-alert', 'Server error: ' + e.message, 'error');
+  }
+
+  setTimeout(() => {
+    document.getElementById('att-cam-wrap').style.borderColor = '';
+    document.getElementById('att-cam-hint').textContent = 'FACE DETECTION ACTIVE';
+  }, 3000);
+
+  btn.disabled = false;
+  btn.innerHTML = '✅ Mark Attendance';
+}
+
+// ── CHECK ATTENDANCE ────────────────────────────────────────────────────────
+async function checkAttendance() {
+  const id = document.getElementById('check-id').value.trim().toUpperCase();
+  if (!id) return showAlert('check-alert', 'Please enter an attendance ID.', 'error');
+
+  try {
+    const res = await fetch('/api/check_attendance', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ attendance_id: id })
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      document.getElementById('chk-id').textContent = data.attendance_id;
+      document.getElementById('chk-name').textContent = data.student_name;
+      document.getElementById('chk-roll').textContent = data.roll;
+      document.getElementById('chk-date').textContent = data.date;
+      document.getElementById('chk-time').textContent = data.timestamp;
+      document.getElementById('check-result').classList.add('show');
+      hideAlert('check-alert');
+    } else {
+      document.getElementById('check-result').classList.remove('show');
+      showAlert('check-alert', data.message, 'error');
+    }
+  } catch (e) {
+    showAlert('check-alert', 'Server error: ' + e.message, 'error');
+  }
+}
+
+document.getElementById('check-id').addEventListener('keydown', e => {
+  if (e.key === 'Enter') checkAttendance();
+});
+
+// ── ATTENDANCE LOG ──────────────────────────────────────────────────────────
+async function loadLog() {
+  const date = document.getElementById('log-date').value;
+  const tbody = document.getElementById('log-body');
+  tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state"><div class="spinner" style="margin: 0 auto 8px;"></div>Loading...</div></td></tr>`;
+
+  try {
+    const res = await fetch(`/api/attendance_log?date=${date}`);
+    const data = await res.json();
+    const records = data.records;
+
+    if (!records.length) {
+      tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state"><div class="empty-icon">📭</div>No attendance records for ${date || 'today'}</div></td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = records.map((r, i) => `
+      <tr>
+        <td style="color:var(--muted)">${i + 1}</td>
+        <td><span class="badge badge-purple">${r.attendance_id}</span></td>
+        <td style="font-weight:600">${r.student_name}</td>
+        <td style="font-family:'DM Mono',monospace; color:var(--muted)">${r.roll}</td>
+        <td style="font-family:'DM Mono',monospace; font-size:11px; color:var(--muted)">${r.timestamp}</td>
+      </tr>
+    `).join('');
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state">Error loading log</div></td></tr>`;
+  }
+}
+
+// Set today's date in the log date picker
+document.getElementById('log-date').value = new Date().toISOString().split('T')[0];
+</script>
+</body>
+</html>

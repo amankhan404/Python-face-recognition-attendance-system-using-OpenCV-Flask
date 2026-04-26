@@ -1,0 +1,15 @@
+Technologies Used
+Backend
+Python — core programming language that runs the entire application.
+Flask — lightweight web framework that creates the local web server, handles routes like /api/register, /api/mark_attendance, and serves the HTML page to your browser.
+OpenCV (cv2) — the main computer vision library. Used for two things: detecting faces in a camera frame using Haar Cascade classifier, and recognizing whose face it is using the LBPH algorithm.
+LBPH (Local Binary Pattern Histogram) — the face recognition algorithm built into OpenCV. It works by analyzing texture patterns around each pixel of a face, converting them into a histogram, and comparing that histogram against stored ones to identify a person. It's lightweight and works well without a GPU.
+NumPy — handles all image data as numerical arrays. OpenCV internally depends on it for every pixel operation.
+Pillow (PIL) — converts the base64 image sent from the browser into a format OpenCV can process.
+SQLite3 — built-in Python database. Stores two tables: students (name, roll, face label) and attendance (attendance ID, timestamp, date). No separate installation needed.
+UUID — built-in Python module that generates unique IDs like ATT-A1B2C3 for each attendance record and unique student IDs.
+
+Frontend
+HTML/CSS/JavaScript — the entire UI is a single index.html file with no external framework. Vanilla JS handles camera access, tab switching, and API calls to Flask.
+Browser WebRTC (getUserMedia) — the browser API that accesses your webcam directly. The video feed is drawn onto a canvas and sent as a base64 image to Flask for processing.
+Google Fonts (Syne + DM Mono) — the two fonts used in the UI, loaded from Google's CDN.
